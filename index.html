@@ -36,7 +36,7 @@ function imageFallback(img){const d=document.createElement("div");d.className="b
 function qtyPositive(x){const n=Number(String(x.quantity??"").replace(/,/g,"").trim());return Number.isFinite(n)&&n>0}
 function districtStockItems(){return stockData.items.filter(x=>x.shop_district_name===$("district").value&&qtyPositive(x))}
 function norm(v){return String(v??"").trim().toLowerCase().replace(/\s+/g,"")}
-function selectedAreaStockItems(){const area=norm($("area").value);return districtStockItems().filter(x=>area==="allareas"||norm(x.shop_area)===area)}
+function selectedAreaStockItems(){const area=norm($("area").value);return districtStockItems().filter(x=>{if(area==="allareas")return true;const place=norm(x.shop_area||x.shop_name);return place===area||place.includes(area)})}
 function productsInDistrict(){if(!liveCatalogue||stockData.status!=="success")return[];const ids=new Set(selectedAreaStockItems().map(x=>String(x.brand_id)));return products.filter(p=>ids.has(String(p.id)))}
 function renderCats(){const available=productsInDistrict();const validCats=["All",...new Set(available.map(p=>p.cat))];if(!validCats.includes(category))category="All";cats=validCats;$("categories").innerHTML=cats.map(c=>'<button class="cat '+(c===category?'active':'')+'" data-cat="'+esc(c)+'">'+esc(c)+'</button>').join("")}
 function render(){
@@ -55,7 +55,7 @@ function showDetail(){
  $("sizes").innerHTML=sizeLabels.length?sizeLabels.map(label=>{const price=(chosen.sizes.find(s=>(typeof s==="string"?s:s.label)===label)||{}).rsp;return '<button class="size '+(chosenSize===label?'active':'')+'" data-size="'+esc(label)+'">'+esc(label)+(price!=null?' · ₹'+esc(price):'')+'</button>'}).join(""):'<span class="status">Selected area mein is brand ka stock available nahi hai.</span>';
  if(!chosenSize){$("stockStatus").style.display="none";$("stockStatus").innerHTML="";$("availableAt").innerHTML="";return}
  const matches=districtItems.filter(x=>norm(x.bottle_size_label)===norm(chosenSize));
- $("availableAt").innerHTML=matches.length?'<div class="available-title">Available at shops · '+esc(chosenSize)+'</div><div class="available-list">'+matches.map(x=>'<div class="available-shop"><b>'+esc(x.shop_name)+'</b><br><span>'+esc(x.shop_area||x.shop_address||"Area not provided")+' · '+esc(x.quantity)+' '+esc(x.quantity_unit||"BTL")+'</span></div>').join("")+'</div>':'<div class="available-title">Is size ke liye koi shop available nahi</div>';
+ $("availableAt").innerHTML=matches.length?'<div class="available-title">Available at shops · '+esc(chosenSize)+'</div><div class="available-list">'+matches.map(x=>'<div class="available-shop"><b>'+esc(x.shop_name)+'</b><br><span>'+esc(x.shop_area||x.shop_address||x.shop_name||"Area not provided")+' · '+esc(x.quantity)+' '+esc(x.quantity_unit||"BTL")+'</span></div>').join("")+'</div>':'<div class="available-title">Is size ke liye koi shop available nahi</div>';
  const stamp=stockData.source_updated_label||(stockData.checked_at?new Date(stockData.checked_at).toLocaleString("en-IN"):"time unavailable");
  $("stockStatus").innerHTML="<strong>Official stock updated as on "+esc(stamp)+"</strong><p style='margin:8px 0 0'>Stock can change; call the licensed shop before visiting.</p>";
  $("stockStatus").style.display="block";
