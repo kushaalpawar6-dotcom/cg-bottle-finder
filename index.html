@@ -68,7 +68,7 @@ $("district").addEventListener("change",()=>{const d=locationData.districts.find
 $("area").addEventListener("change",()=>{renderCats();render();if(chosen){if(!productsInDistrict().some(p=>String(p.id)===String(chosen.id))){chosen=null;chosenSize="";$("detail").classList.remove("show")}else{chosenSize="";showDetail()}}});
 async function loadVerifiedCatalogue(){
  try{
-  const response=await fetch("https://iotmfkkrvpgmdvyovphh.supabase.co/functions/v1/public-catalogue");if(!response.ok)throw new Error("Catalogue endpoint unavailable");
+  const response=await fetch("https://iotmfkkrvpgmdvyovphh.supabase.co/functions/v1/public-catalogue?district=Durg");if(!response.ok)throw new Error("Catalogue endpoint unavailable");
   const payload=await response.json();if(payload.error)throw new Error(payload.error);
   const c=payload.catalogue||{};const districts=(c.districts||[]).slice().sort((a,b)=>a.name.localeCompare(b.name));if(!districts.length)throw new Error("District list is not available");locationData={districts,shops:c.shops||[]};
   $("district").innerHTML=districts.map(d=>"<option value=\""+esc(d.name)+"\">"+esc(d.name)+"</option>").join("");$("district").disabled=false;const defaultDistrict=districts.find(d=>norm(d.name)==="durg")||districts[0];$("district").value=defaultDistrict.name;const areas=[...new Set([...(cgCities[defaultDistrict.name]||[]),...locationData.shops.filter(s=>String(s.district_id)===String(defaultDistrict.id)).map(s=>s.area).filter(Boolean)])].sort((a,b)=>a.localeCompare(b));$("area").innerHTML=["All areas",...areas].map(a=>"<option value=\""+esc(a)+"\">"+esc(a)+"</option>").join("");$("area").value="All areas";
@@ -80,5 +80,25 @@ async function loadVerifiedCatalogue(){
  }catch(err){stockData={items:[],status:"unavailable"};$("catalogStatus").innerHTML="<strong>Stock temporarily unavailable</strong><br>Unverified brands ko available dikhaane ke bajay list hide rakhi gayi hai. Please refresh after some time.";renderCats();render();}
 }
 loadVerifiedCatalogue();
+
+async function reloadDistrictStock(){
+  try{
+    const district= $("district").value;
+    $("catalogStatus").innerHTML="<strong>Loading "+esc(district)+" stock…</strong><br>Selected district ka verified stock load ho raha hai.";
+    const response=await fetch("https://iotmfkkrvpgmdvyovphh.supabase.co/functions/v1/public-catalogue?district="+encodeURIComponent(district));
+    if(!response.ok)throw new Error("District stock request failed");
+    const payload=await response.json();if(payload.error)throw new Error(payload.error);
+    stockData=payload.stock||{items:[],status:"unavailable"};
+    if(!Array.isArray(stockData.items))stockData.items=[];
+    if(stockData.status!=="success")throw new Error("No successful stock snapshot for "+district);
+    $("catalogStatus").innerHTML="<strong>Verified live stock catalogue · "+esc(district)+"</strong><br>Sirf selected district ka official positive stock dikhaya ja raha hai. Last update: "+esc(stockData.source_updated_label||"not provided")+".";
+    chosen=null;chosenSize="";$("detail").classList.remove("show");renderCats();render();
+  }catch(err){
+    stockData={items:[],status:"unavailable"};$("catalogStatus").innerHTML="<strong>Stock temporarily unavailable</strong><br>Selected district ka data abhi load nahi hua. Please retry.";
+    renderCats();render();
+  }
+}
+$("district").addEventListener("change",reloadDistrictStock);
+
 </script>
 </body></html>
