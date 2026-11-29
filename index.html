@@ -34,7 +34,7 @@ const $=id=>document.getElementById(id),catalog=$("catalog");
 function esc(v){return String(v==null?"":v).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}
 function imageFallback(img){const d=document.createElement("div");d.className="bottle";d.dataset.label=(img.alt||"Bottle").replace(/ bottle$/i,"").toUpperCase();img.replaceWith(d)}
 function qtyPositive(x){const n=Number(String(x.quantity??"").replace(/,/g,"").trim());return Number.isFinite(n)&&n>0}
-function districtStockItems(){const selected=locationData.districts.find(d=>d.name===$("district").value);return stockData.items.filter(x=>{const idMatch=selected&&x.shop_district_id!=null&&String(x.shop_district_id)===String(selected.id);const nameMatch=String(x.shop_district_name||"").trim().toLowerCase()===String($("district").value||"").trim().toLowerCase();return (idMatch||nameMatch)&&qtyPositive(x)})}
+function districtStockItems(){return stockData.items.filter(qtyPositive)}
 function norm(v){return String(v??"").trim().toLowerCase().replace(/\s+/g,"")}
 function selectedAreaStockItems(){const area=norm($("area").value);return districtStockItems().filter(x=>{if(area==="allareas")return true;const place=norm(x.shop_area||x.shop_name);return place===area||place.includes(area)})}
 function productsInDistrict(){if(!liveCatalogue||stockData.status!=="success")return[];const ids=new Set(selectedAreaStockItems().map(x=>String(x.brand_id)));return products.filter(p=>ids.has(String(p.id)))}
@@ -98,6 +98,7 @@ async function reloadDistrictStock(){
     $("catalogStatus").innerHTML="<strong>Verified live stock catalogue · "+esc(district)+"</strong><br>Sirf selected district ka official positive stock dikhaya ja raha hai. Last update: "+esc(stockData.source_updated_label||"not provided")+".";
     chosen=null;chosenSize="";$("detail").classList.remove("show");renderCats();render();
   }catch(err){
+    if(requestSequence!==districtLoadSequence||$("district").value!==district)return;
     stockData={items:[],status:"unavailable"};$("catalogStatus").innerHTML="<strong>Stock temporarily unavailable</strong><br>Selected district ka data abhi load nahi hua. Please retry.";
     renderCats();render();
   }
